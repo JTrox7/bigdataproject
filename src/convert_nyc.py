@@ -1,4 +1,4 @@
-# turns nycflights13 package into zip file with bts column names
+# nycflights13 -> zip file 
 import zipfile
 
 import pandas as pd
@@ -17,7 +17,7 @@ out = pd.DataFrame({
     "Flight_Number_Reporting_Airline": f.flight,
     "Origin": f.origin,
     "OriginCityName": f.origin.map(city),
-    "OriginState": None,  # nycflights13 has no state field
+    "OriginState": None,  # nycflights13 no state field
     "Dest": f.dest,
     "DestCityName": f.dest.map(city),
     "DestState": None,
