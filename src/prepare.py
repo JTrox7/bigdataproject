@@ -1,4 +1,4 @@
-# step 1: cleans raw files into flights, airports and carriers csv files
+# clean raw files into flights airports and carriers csv files
 import json
 import os
 import time
@@ -11,7 +11,7 @@ os.makedirs("data/clean", exist_ok=True)
 os.makedirs("data/quarantine", exist_ok=True)
 os.makedirs("logs", exist_ok=True)
 
-# 14 columns i need, renamed to shorter names
+# 14 columns i need - shorter names
 COLS = {
     "FlightDate": "flight_date", "Reporting_Airline": "carrier",
     "Flight_Number_Reporting_Airline": "flight_number",
@@ -29,7 +29,7 @@ with zipfile.ZipFile("data/raw/nycflights13_2013.zip") as z:
 df = df.rename(columns=COLS)
 df["flight_date"] = pd.to_datetime(df["flight_date"], errors="coerce").dt.strftime("%Y-%m-%d")
 
-# rows missing key fields or with bad airport codes go to quarantine
+# rows missing key fields or with bad airport codes -> quarantine
 bad_code = r"[A-Z0-9]{3}"
 bad = (df[KEY].isna().any(axis=1)
        | ~df["origin"].astype(str).str.fullmatch(bad_code)
@@ -41,7 +41,7 @@ df["flight_number"] = df["flight_number"].astype(int)
 df["cancelled"] = df["cancelled"].fillna(0).astype(int)
 df.insert(0, "flight_id", range(1, len(df) + 1))
 
-# airports: every origin and destination code, plus name and location from openflights
+# airports - every origin and destination code + name and location from openflights
 names = ["iata", "city", "state"]
 origins = df[["origin", "origin_city", "origin_state"]].set_axis(names, axis=1)
 dests = df[["dest", "dest_city", "dest_state"]].set_axis(names, axis=1)
@@ -53,13 +53,13 @@ openflights = openflights.dropna(subset=["iata"]).drop_duplicates("iata")
 airports = airports.merge(openflights, on="iata", how="left")
 airports = airports[["iata", "name", "city", "state", "lat", "lon"]]
 
-# carriers: airline list from convert_nyc.py, unknown codes just use code as name
+# carriers -  airline list from convert_nyc.py unknown codes just use code as name
 carriers = pd.read_csv("src/carriers.csv")
 missing = sorted(set(df["carrier"]) - set(carriers["code"]))
 if missing:
     carriers = pd.concat([carriers, pd.DataFrame({"code": missing, "name": missing})])
 
-# city and state live in airports table now, so drop them from flights
+# city and state live in airports table now so drop them from flights
 flights = df.drop(columns=["origin_city", "origin_state", "dest_city", "dest_state"])
 flights.to_csv("data/clean/flights.csv", index=False)
 airports.to_csv("data/clean/airports.csv", index=False)
