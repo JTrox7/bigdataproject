@@ -32,7 +32,7 @@ Queries: Q1 point lookup, Q2 one-to-many, Q3 filter on nested data, Q4 aggregate
 
 ## Setup (Ubuntu 22.04 or 24.04)
     sudo apt install -y python3-venv git wget
-    git clone https://github.com/JTrox7/flights-models.git && cd flights-models
+    git clone https://github.com/JTrox7/bigdataproject.git && cd bigdataproject
     bash setup_databases.sh
     python3 -m venv .venv && source .venv/bin/activate
     pip install -r requirements.txt
