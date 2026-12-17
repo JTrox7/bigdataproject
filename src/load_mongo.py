@@ -1,6 +1,6 @@
-# step 2b: loads two document models into mongodb
-# model A (flights_embedded): one document per flight, airline and airports copied inside
-# model B (airport_days): one document per airport per day, flights nested in list
+# load two document models into mongodb
+# model A (flights_embedded) -> one document per flight, airline and airports copied inside
+# model B (airport_days)->  one document per airport per day, flights nested in list
 import json
 import time
 
@@ -16,7 +16,7 @@ carriers = pd.read_csv("data/clean/carriers.csv").set_index("code")["name"].to_d
 
 
 def num(x):
-    # empty values (nan) become null in mongodb
+    # empty values (nan) ->  null in mongodb
     return None if pd.isna(x) else float(x)
 
 
@@ -76,7 +76,7 @@ db.flights_embedded.create_index(["dest.iata", "arr_delay"])
 index_s = time.perf_counter() - start
 results.append(save("mongo_A_flight_docs", "flights_embedded", load_s, index_s))
 
-# model B: one document per airport per day, id looks like "JFK|2013-01-15"
+# model B: one document per airport per day
 db.airport_days.drop()
 start = time.perf_counter()
 docs = []
