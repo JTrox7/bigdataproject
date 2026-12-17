@@ -1,10 +1,10 @@
-# step 2a: loads relational model into postgresql (3 normalized tables)
+# load relational model into postgresql (3 norm. tables)
 import json
 import time
 
 import psycopg
 
-# each airline and airport name stored once, flights point to them with foreign keys
+# each airline and airport name stored once flights point to them FK
 SCHEMA = """
 DROP TABLE IF EXISTS flights, airports, carriers;
 
@@ -47,7 +47,7 @@ ANALYZE;
 
 
 def copy_csv(cur, table, path):
-    # COPY loads whole csv at once, much faster than inserting row by row
+    # COPY loads whole csv at once - faster than row by row insert
     with open(path) as f:
         columns = f.readline().strip()
         with cur.copy(f"COPY {table} ({columns}) FROM STDIN WITH (FORMAT csv)") as copy:
@@ -56,7 +56,7 @@ def copy_csv(cur, table, path):
 
 result = {"model": "postgres_normalized"}
 
-# local login as my own user, no password needed
+# local login as my own user dont need password
 with psycopg.connect("dbname=flights") as con, con.cursor() as cur:
     start = time.perf_counter()
     cur.execute(SCHEMA)
@@ -76,7 +76,7 @@ with psycopg.connect("dbname=flights") as con, con.cursor() as cur:
         cur.execute(f"SELECT count(*) FROM {table}")
         result[table] = cur.fetchone()[0]
 
-    # storage size for data and indexes
+    # storage size for data & indexes
     cur.execute("SELECT sum(pg_table_size(t)), sum(pg_indexes_size(t)) "
                 "FROM unnest(ARRAY['flights', 'airports', 'carriers']::regclass[]) AS t")
     data_bytes, index_bytes = cur.fetchone()
