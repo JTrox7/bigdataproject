@@ -1,10 +1,9 @@
-# step 3: runs same 5 queries on all 3 models, times them and compares answers
-# q1 point lookup: one flight by date, airline, flight number and origin
-# q2 one-to-many: all departures from JFK on 2013-01-15
-# q3 filter on child: arrivals at ORD more than 2 hours late
-# q4 aggregate: average arrival delay per airline for whole year
-# q5 update: rename ORD airport
-# each query runs once as warm-up, then 5 timed runs, median in ms
+# q1 point lookup-  one flight by date, airline, flight number and origin
+# q2 one-to-many - all departures from JFK on 2013-01-15
+# q3 filter on child - arrivals at ORD more than 2 hours late
+# q4 aggregate - average arrival delay per airline for whole year
+# q5 update - rename ORD airport
+# each query runs once as warm-up then 5 timed runs ->  median in ms
 import csv
 import os
 import statistics
@@ -55,7 +54,7 @@ def q1_b(i):
     return doc["flights"]
 
 
-# ---------- q2 ----------
+# --------- q2 --------
 def q2_pg(i):
     return sql("SELECT f.flight_number, c.name, d.name, d.city, f.crs_dep_time FROM flights f "
                "JOIN carriers c ON c.code = f.carrier JOIN airports d ON d.iata = f.dest "
@@ -68,12 +67,12 @@ def q2_a(i):
 
 
 def q2_b(i):
-    # whole answer sits in one document
+    # whole answer sits in one doc
     doc = B.find_one({"_id": f"{ORIGIN}|{DAY}"})
     return sorted(doc["flights"], key=lambda x: x["crs_dep_time"])
 
 
-# ---------- q3 ----------
+# --------- q3 ------
 def q3_pg(i):
     return sql("SELECT f.flight_date, f.carrier, f.flight_number, o.city, f.arr_delay FROM flights f "
                "JOIN airports o ON o.iata = f.origin WHERE f.dest=%s AND f.arr_delay > %s", (DEST, LATE))
@@ -95,7 +94,7 @@ def q3_b(i):
     ]))
 
 
-# ---------- q4 ----------
+# ------ q4 -------
 def q4_pg(i):
     return sql("SELECT c.name, round(avg(f.arr_delay)::numeric, 2), count(*) FROM flights f "
                "JOIN carriers c ON c.code = f.carrier GROUP BY c.name ORDER BY c.name")
@@ -116,7 +115,7 @@ def q4_b(i):
     ], allowDiskUse=True))
 
 
-# ---------- q5 ----------
+# ---------- q5 ---------
 # each run uses new name (v1, v2...) so every run actually changes something
 def q5_pg(i, name=None):
     name = name or f"{real_name} v{i}"
@@ -126,7 +125,7 @@ def q5_pg(i, name=None):
 
 def q5_a(i, name=None):
     name = name or f"{real_name} v{i}"
-    # name copied into every flight, so both origin and dest copies need updating
+    # name copied into every flight so both origin and dest copies need updating
     r1 = A.update_many({"origin.iata": RENAME}, {"$set": {"origin.name": name}})
     r2 = A.update_many({"dest.iata": RENAME}, {"$set": {"dest.name": name}})
     return r1.modified_count + r2.modified_count
@@ -153,7 +152,7 @@ MODELS = ["postgres_normalized", "mongo_A_flight_docs", "mongo_B_airport_day_doc
 rows = []
 for query, functions in QUERIES.items():
     for model, fn in zip(MODELS, functions):
-        fn(0)  # warm-up, not counted
+        fn(0)  # warm-up - not counted
         times = []
         for i in range(1, 6):
             start = time.perf_counter()
@@ -164,7 +163,7 @@ for query, functions in QUERIES.items():
                      "min_ms": round(min(times), 2), "max_ms": round(max(times), 2), "result_size": size})
         print(f"{query:28s} {model:26s} median {rows[-1]['median_ms']:>10.2f} ms   result_size={size}")
 
-# put ORD's real name back in all 3 models
+# ORD's real name back in all 3 models
 q5_pg(0, real_name)
 q5_a(0, real_name)
 q5_b(0, real_name)
